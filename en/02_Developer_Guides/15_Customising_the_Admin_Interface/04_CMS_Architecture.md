@@ -662,15 +662,14 @@ Note: You can see any additional HTTP headers through the web developer tools in
 
 ## Tree
 
-The CMS tree for viewing hierarchical structures (mostly pages) is powered
-by the [jstree](https://www.jstree.com) library. It is configured through
-`client/src/legacy/LeftAndMain.Tree.js` in the `silverstripe/admin` module, as well as some
-HTML5 metadata generated on its container (see the `data-hints` attribute).
+The page tree in the "Pages" section is the `TreeView` React component from the `silverstripe/admin` module.
+It loads the tree one level at a time as JSON from endpoints at `admin/pages/tree` in the `silverstripe/cms` module,
+where each node is built from the methods and extension hooks of its record.
 For more information, see the [Howto: Customise the CMS tree](/developer_guides/customising_the_admin_interface/how_tos/customise_cms_tree).
 
-Note that a similar tree logic is also used for the
-form fields to select one or more entries from those hierarchies
-([TreeDropdownField](api:SilverStripe\Forms\TreeDropdownField) and [TreeMultiselectField](api:SilverStripe\Forms\TreeMultiselectField)).
+Note that the form fields to select one or more entries from those hierarchies
+([TreeDropdownField](api:SilverStripe\Forms\TreeDropdownField) and [TreeMultiselectField](api:SilverStripe\Forms\TreeMultiselectField))
+use their own tree component and endpoints, separate from the page tree.
 
 ## Tabs
 

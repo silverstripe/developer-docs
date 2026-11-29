@@ -1,6 +1,6 @@
 ---
 title: Customise the CMS tree
-summary: Learn how to add custom UI elements to the CMS page navigation
+summary: Learn how to customise how pages are shown in the CMS page tree
 icon: sitemap
 ---
 
@@ -8,51 +8,95 @@ icon: sitemap
 
 ## Overview
 
-The CMS tree for viewing hierarchical structures (mostly pages) is powered
-by the [jstree](https://jstree.com) library. It is configured through
-`client/src/legacy/LeftAndMain.Tree.js` in the `silverstripe/admin` module, as well as some
-HTML5 metadata generated on its container (see the `data-hints` attribute).
+The page tree in the "Pages" section of the CMS is a React component, `TreeView`, from the `silverstripe/admin`
+module. It is registered with the [`Injector`](/developer_guides/customising_the_admin_interface/reactjs_and_redux/#the-injector-api)
+under the name `TreeView`. It is loaded with the ID of the surrounding `.cms-content` element,
+`pages-controller-cms-content`, as its [Injector context](/developer_guides/customising_the_admin_interface/reactjs_and_redux/#injector-context).
 
-The tree is rendered through [`CMSMain::getTreeFor()`](api:SilverStripe\CMS\Controllers\CMSMain::getTreeFor()),
-which recursively collects all nodes based on various filtering criteria.
-The node strictly just has to implement the [`Hierarchy`](api:SilverStripe\ORM\Hierarchy\Hierarchy) extension,
-but in the CMS usually is a [`SiteTree`](api:SilverStripe\CMS\Model\SiteTree) object.
+The tree loads its data as JSON, one level at a time. It loads the top level of pages first, and then the children of
+a page when that page is expanded. The data comes from these endpoints in the `silverstripe/cms` module:
 
-## Add status flags to tree nodes
+- `admin/pages/tree/children/{ID}` returns the child nodes of the page with that ID. An ID of `0` returns the top level.
+- `admin/pages/tree/{ID}` returns the node of the page with that ID, and the IDs of its ancestors. The tree uses this to
+  reveal the page that is open in the edit form.
 
-A tree node in CMS could be rendered with lot of extra information but a node title, such as a
-link that wraps around the node title, a node's id which is given as id attribute of the node
-&lt;li&gt; tag, a extra checkbox beside the tree title, tree icon class or extra &lt;span&gt;
-tags showing the node status, etc. Silverstripe CMS tree node will be typically rendered into html
-code like this:
+The endpoints apply the same access checks as the "Pages" section itself. When a page is saved, the tree loads again
+the children of the page's parent and the shown pages below the saved page. It loads the whole tree again when the
+saved page is hidden under a collapsed page, or when the page was saved while the tree wasn't shown.
 
-```ss
-...
-<ul>
-    ...
-    <li id="record-15" class="class-Page closed jstree-leaf jstree-unchecked" data-id="15">
-    <ins class="jstree-icon">&nbsp;</ins>
-        <a class="" title="Page type: Page" href="$AdminURL('page/edit/show/15')">
-            <ins class="jstree-checkbox">&nbsp;</ins>
-            <ins class="jstree-icon">&nbsp;</ins>
-            <span class="text">
-                <span class="jstree-recordicon"></span>
-                <span class="item" title="Deleted">New Page</span>
-                <span class="badge deletedonlive">Deleted</span>
-            </span>
-        </a>
-    </li>
-    ...
-</ul>
-...
+The requests of the tree carry the query parameters that an extension adds through the `updateLinkWithSearch` hook of
+[`CMSMain`](api:SilverStripe\CMS\Controllers\CMSMain). The extension still has to read the parameter from the request
+to change the data of the tree.
+
+> [!WARNING]
+> The endpoints are served by `SilverStripe\CMS\Controllers\PageTreeController`, which is marked `@internal`. The React
+> tree is the only supported client, and the routes and the shape of the response can change in a minor release.
+> Customise the tree through the hooks on the record described below rather than by calling the endpoints directly.
+
+The page tree doesn't use the [jstree](https://jstree.com) library, and the "Pages" section doesn't render its tree
+through [`CMSMain::getTreeFor()`](api:SilverStripe\CMS\Controllers\CMSMain::getTreeFor()). Customisations of the
+tree's HTML markup, of the `updateTreeAsUL` extension hook, or of the jstree configuration in
+`client/src/legacy/LeftAndMain.Tree.js` in the `silverstripe/admin` module don't affect the page tree.
+
+The records in the tree must have the [`Hierarchy`](api:SilverStripe\ORM\Hierarchy\Hierarchy) extension, and in the
+CMS they are usually [`SiteTree`](api:SilverStripe\CMS\Model\SiteTree) records.
+
+## What a tree node shows
+
+Each node in the tree is built from its record on the server. Most of what a node shows comes from methods and
+extension hooks on the record itself, so you can change it in your page class or in an extension applied to it:
+
+| Shown in the tree | Comes from | Extension hook on the record |
+| --- | --- | --- |
+| Title | [`Hierarchy::getTreeTitle()`](api:SilverStripe\ORM\Hierarchy\Hierarchy::getTreeTitle()), which uses `MenuTitle` or `Title` | `updateTreeTitle` |
+| Status flags | [`ModelData::getStatusFlags()`](api:SilverStripe\Model\ModelData::getStatusFlags()) | `updateStatusFlags` |
+| Icon | The `cms_icon_class` or `cms_icon` configuration of the page class | `updateTreeIconClasses` |
+| Extra CSS classes on the node | [`CMSMain::getTreeNodeClasses()`](api:SilverStripe\CMS\Controllers\CMSMain::getTreeNodeClasses()), which adds a `status-<flag-name>` class for each status flag to the classes from [`Hierarchy::CMSTreeClasses()`](api:SilverStripe\ORM\Hierarchy\Hierarchy::CMSTreeClasses()) | `updateCMSTreeClasses` |
+
+### Customising the title
+
+The tree shows the title as plain text. HTML tags in the value of `getTreeTitle()` are removed and HTML entities are
+decoded, so markup added through `updateTreeTitle` is not rendered. A page with an empty tree title is shown as
+"(no title)".
+
+```php
+namespace App\Extension;
+
+use SilverStripe\Core\Extension;
+
+class TreeTitleExtension extends Extension
+{
+    protected function updateTreeTitle(string &$title): void
+    {
+        if (!$this->getOwner()->ShowInMenus) {
+            $title .= ' (hidden from menus)';
+        }
+    }
+}
 ```
 
-By applying the proper style sheet, the snippet html above could produce the look of:
-![Page Node Screenshot](../../../_images/tree_node.png "Page Node")
+```yml
+SilverStripe\CMS\Model\SiteTree:
+  extensions:
+    - App\Extension\TreeTitleExtension
+```
 
-In the above screenshot "DELETED" is the status flag.
+### Adding status flags
+
+Each status flag of a record is shown as a badge with the text of the flag, after the title of its node. The flags
+added by the [`Versioned`](api:SilverStripe\Versioned\Versioned) extension, such as "Draft" and "Modified", also set
+the colour of the badge and the look of the node.
 
 To learn how to add, remove, and update status flags see [status flags](/developer_guides/customising_the_admin_interface/status_flags/).
+
+### Pages with many children
+
+A page with more children than its `node_threshold_leaf` configuration value doesn't list its children in the tree.
+The tree shows a link to view those children in the list view instead. See
+[`Hierarchy` node thresholds](/developer_guides/performance/configuration_options/#hierarchy-node-thresholds).
+
+Records whose class is listed in the `hide_from_cms_tree` configuration of their parent's class are left out of the
+tree.
 
 ## Customising page icons
 
@@ -82,7 +126,7 @@ use Page;
 
 class HomePage extends Page
 {
-    private static $icon = 'app/images/homepage-icon.svg';
+    private static $cms_icon = 'app/images/homepage-icon.svg';
 
     // ...
 }
