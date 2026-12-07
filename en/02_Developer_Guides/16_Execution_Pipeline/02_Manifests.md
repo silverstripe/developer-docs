@@ -45,7 +45,7 @@ It finds the following information:
 
 - Class and interface names and paths
 - All direct and indirect descendants of a class
-- All implementors of an interface
+- All direct implementors of an interface, and the interfaces that each interface extends
 - All module configuration files
 
 The gathered information can be accessed through [ClassLoader::inst()](api:SilverStripe\Core\Manifest\ClassLoader::inst()),
@@ -53,7 +53,8 @@ as well as [ClassInfo](api:SilverStripe\Core\ClassInfo). Some useful commands of
 
 - `ClassInfo::subclassesFor($class)`: Returns a list of classes that inherit from the given class
 - `ClassInfo::ancestry($class)`: Returns the passed class name along with all its parent class names
-- `ClassInfo::implementorsOf($interfaceName)`: Returns all classes implementing the passed in interface
+- `ClassInfo::implementorsOf($interfaceName)`: Returns all classes that directly implement the passed in interface. Subclasses of those classes, and classes that implement an interface which extends the passed in interface, are not included.
+- `ClassInfo::allImplementorsOf($interfaceName)`: Returns all classes that implement the passed in interface, directly or indirectly. This includes subclasses of implementing classes, and classes that implement an interface which extends the passed in interface.
 
 In the absence of a generic module API, it is also the primary way to identify
 which modules are installed, through [ClassManifest::getModules()](api:SilverStripe\Core\Manifest\ClassManifest::getModules()).
