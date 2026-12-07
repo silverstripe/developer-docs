@@ -30,15 +30,20 @@ nvm install && nvm use
 ```
 
 [yarn](https://yarnpkg.com/) is the package manager we use for JavaScript dependencies.
-You'll need to install yarn after Node.js is installed.
-See [yarn installation docs](https://yarnpkg.com/en/docs/install).
-We recommend using `npm` which comes with Node.js to install it globally.
+Each module declares the exact yarn version it needs in the `packageManager` field of its `package.json` file.
+We use yarn 4, which you get through [Corepack](https://nodejs.org/api/corepack.html) rather than by installing yarn yourself.
+Corepack comes with Node.js 18, which is the version our `.nvmrc` files currently pin.
+Node.js 25 and later no longer include Corepack, so if you use one of those versions you need to install it separately with `npm install -g corepack`.
+Enable Corepack once after Node.js is installed:
 
 ```bash
-npm install -g yarn
+corepack enable
 ```
 
-Once you've installed Node.js and yarn, run the following command once in the `silverstripe/admin` module folder and in each module folder you are working on:
+Corepack then runs the correct version of yarn for whichever module folder you are in.
+Do not install yarn globally with `npm install -g yarn`, because that installs the old yarn 1 release.
+
+Once you've installed Node.js and enabled Corepack, run the following command once in the `silverstripe/admin` module folder and in each module folder you are working on:
 
 ```bash
 yarn install
