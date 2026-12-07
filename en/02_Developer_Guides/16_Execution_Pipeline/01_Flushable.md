@@ -8,7 +8,7 @@ summary: Allows a class to define it's own flush functionality.
 ## Introduction
 
 Allows a class to define it's own flush functionality, which is triggered when flushing the kernel by calling `flush()` statically on all
-implementors of [`Flushable`](api:SilverStripe\Core\Flushable).
+direct implementors of [`Flushable`](api:SilverStripe\Core\Flushable).
 
 > [!WARNING]
 > Flushable implementers might also be triggered automatically on deploy if you have `SS_FLUSH_ON_DEPLOY` [environment
