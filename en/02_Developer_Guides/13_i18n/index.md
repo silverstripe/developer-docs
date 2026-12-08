@@ -259,6 +259,9 @@ _t(self::class . '.GREETING', 'Welcome!');
 _t(__CLASS__ . '.GREETING', 'Welcome!');
 ```
 
+> [!NOTE]
+> Inside a trait, `__CLASS__` and `self::class` give the class that uses the trait. This is only known at runtime, so the [text collector](#collecting-text) does not collect these keys. If you do not need a different key for each class, use `__TRAIT__` instead.
+
 ### Usage in template files
 
 In `.ss` template files, instead of `_t(params)` the syntax `<%t params %>` is used. The syntax for passing parameters to the function is quite different to
