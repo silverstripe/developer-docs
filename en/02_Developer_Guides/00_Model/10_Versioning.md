@@ -750,6 +750,90 @@ $record->write();
 $record->publishRecursive();
 ```
 
+#### Publishing without inferred `ChangeSet` records {#inferred-changesets}
+
+By default, `publishRecursive()` creates an inferred [`ChangeSet`](api:SilverStripe\Versioned\ChangeSet) for each publish. Doing so is slow and bloats the database - to avoid that, set the below configuration which uses the [`RecursivePublisher`](api:SilverStripe\Versioned\RecursivePublisher) service instead.
+
+```yml
+SilverStripe\Versioned\RecursivePublishable:
+  create_inferred_changesets: false
+```
+
+This configuration is deprecated. In a future major release, `publishRecursive()` will always publish without inferred `ChangeSet` records.
+
+With this configuration:
+
+- `updateChangeType()` extension methods on `ChangeSetItem` don't run during a recursive publish. See [changing what is published](#change-type).
+- No new inferred `ChangeSet` records are created, so code can't read them to find out what was published. See [reacting to a recursive publish](#after-publish).
+
+#### Changing what is published {#change-type}
+
+When `create_inferred_changesets` is `false`, `RecursivePublisher` compares the draft version number with the live version number of each record. The result is one of these types of change:
+
+- `RecursivePublisher::CHANGE_CREATED`: the record has never been published, so it will be published.
+- `RecursivePublisher::CHANGE_MODIFIED`: the record has changed since it was published, so it will be published.
+- `RecursivePublisher::CHANGE_DELETED`: the record was deleted in the draft stage, so it will be removed from the live stage.
+- `RecursivePublisher::CHANGE_NONE`: the record has not changed, so nothing happens.
+
+To change this decision, add an `updateChangeType()` extension method to `RecursivePublisher`. The `$isRoot` argument is `true` for the record that `publishRecursive()` was called on, and `false` for the records that this record owns. This example holds back new owned records when their owner is published:
+
+```php
+namespace App\Extension;
+
+use SilverStripe\Core\Extension;
+use SilverStripe\Versioned\RecursivePublisher;
+
+/**
+ * @extends Extension<RecursivePublisher>
+ */
+class RecursivePublisherExtension extends Extension
+{
+    protected function updateChangeType(
+        string &$type,
+        $draftVersion,
+        $liveVersion,
+        string $class,
+        int $id,
+        bool $isRoot
+    ): void {
+        if (!$isRoot && $type === RecursivePublisher::CHANGE_CREATED) {
+            $type = RecursivePublisher::CHANGE_NONE;
+        }
+    }
+}
+```
+
+Campaigns call the `updateChangeType()` extension method on [`ChangeSetItem`](api:SilverStripe\Versioned\ChangeSetItem). So does `publishRecursive()` when `create_inferred_changesets` is `true`.
+
+#### Reacting to a recursive publish {#after-publish}
+
+When `create_inferred_changesets` is `false`, `RecursivePublisher` calls an `onAfterPublishRecords()` extension method after each recursive publish. `$root` is the record you called `publishRecursive()` on. `$changes` lists each record that was checked, with its type of change. Records with `CHANGE_NONE` are in the list too.
+
+```php
+namespace App\Extension;
+
+use SilverStripe\Core\Extension;
+use SilverStripe\ORM\DataObject;
+use SilverStripe\Versioned\RecursivePublisher;
+
+/**
+ * @extends Extension<RecursivePublisher>
+ */
+class PublishLogExtension extends Extension
+{
+    protected function onAfterPublishRecords(DataObject $root, array $changes): void
+    {
+        foreach ($changes as $change) {
+            if ($change['changeType'] === RecursivePublisher::CHANGE_NONE) {
+                continue;
+            }
+            $record = $change['record'];
+            // Use the record here
+        }
+    }
+}
+```
+
 ### Unpublishing and archiving a versioned `DataObject`
 
 Archiving and unpublishing are similar operations, both will prevent a versioned DataObject from being publicly accessible. Archiving will also remove the record from the "Stage" stage; other ORMs may refer to this concept as *soft-deletion*.
