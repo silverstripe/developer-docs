@@ -95,10 +95,10 @@ Sometimes, multiple pages or records may be related in organic ways that cannot 
 
 For example, your editors may be about to launch a new contest through their website. They've drafted a page to promote the contest, another page with the rules and conditions, a registration page for users to sign up, some promotional images, new sponsor records, etc. All this content needs to become visible simultaneously.
 
-Changes to many objects can be grouped together using the [`ChangeSet`](api:SilverStripe\Versioning\ChangeSet) object. In the CMS, editors can manage `ChangeSet`s through the "Campaign" section (if the `silverstripe/campaign-admin` module is installed). By grouping a series of content changes together as a cohesive unit, content editors can bulk publish an entire body of content all at once, which affords them much more power and control over interdependent content types.
+If the `silverstripe/campaign-admin` module is installed, changes to many objects can be grouped together using the [`ChangeSet`](api:SilverStripe\CampaignAdmin\ChangeSet) object. In the CMS, editors can manage `ChangeSet`s through the "Campaign" section. By grouping a series of content changes together as a cohesive unit, content editors can bulk publish an entire body of content all at once, which affords them much more power and control over interdependent content types.
 
 Records can be added to a changeset in the CMS by using the "Add to campaign" button
-that is available on the edit forms of all pages and files (if the `silverstripe/campaign-admin` module is installed). Programmatically, this is done by creating a `ChangeSet` object and invoking its [`addObject(DataObject $record)`](api:SilverStripe\Versioning\ChangeSet::addObject()) method.
+that is available on the edit forms of all pages and files. Programmatically, this is done by creating a `ChangeSet` object and invoking its [`addObject(DataObject $record)`](api:SilverStripe\CampaignAdmin\ChangeSet::addObject()) method.
 
 > [!NOTE]
 > DataObjects can be added to more than one ChangeSet.
@@ -750,25 +750,9 @@ $record->write();
 $record->publishRecursive();
 ```
 
-#### Publishing without inferred `ChangeSet` records {#inferred-changesets}
-
-By default, `publishRecursive()` creates an inferred [`ChangeSet`](api:SilverStripe\Versioned\ChangeSet) for each publish. Doing so is slow and bloats the database - to avoid that, set the below configuration which uses the [`RecursivePublisher`](api:SilverStripe\Versioned\RecursivePublisher) service instead.
-
-```yml
-SilverStripe\Versioned\RecursivePublishable:
-  create_inferred_changesets: false
-```
-
-This configuration is deprecated. In a future major release, `publishRecursive()` will always publish without inferred `ChangeSet` records.
-
-With this configuration:
-
-- `updateChangeType()` extension methods on `ChangeSetItem` don't run during a recursive publish. See [changing what is published](#change-type).
-- No new inferred `ChangeSet` records are created, so code can't read them to find out what was published. See [reacting to a recursive publish](#after-publish).
-
 #### Changing what is published {#change-type}
 
-When `create_inferred_changesets` is `false`, `RecursivePublisher` compares the draft version number with the live version number of each record. The result is one of these types of change:
+`publishRecursive()` uses the [`RecursivePublisher`](api:SilverStripe\Versioned\RecursivePublisher) service, which compares the draft version number with the live version number of each record. The result is one of these types of change:
 
 - `RecursivePublisher::CHANGE_CREATED`: the record has never been published, so it will be published.
 - `RecursivePublisher::CHANGE_MODIFIED`: the record has changed since it was published, so it will be published.
@@ -803,11 +787,11 @@ class RecursivePublisherExtension extends Extension
 }
 ```
 
-Campaigns call the `updateChangeType()` extension method on [`ChangeSetItem`](api:SilverStripe\Versioned\ChangeSetItem). So does `publishRecursive()` when `create_inferred_changesets` is `true`.
+Campaigns call the `updateChangeType()` extension method on [`ChangeSetItem`](api:SilverStripe\CampaignAdmin\ChangeSetItem). Extensions on `RecursivePublisher` don't affect campaigns.
 
 #### Reacting to a recursive publish {#after-publish}
 
-When `create_inferred_changesets` is `false`, `RecursivePublisher` calls an `onAfterPublishRecords()` extension method after each recursive publish. `$root` is the record you called `publishRecursive()` on. `$changes` lists each record that was checked, with its type of change. Records with `CHANGE_NONE` are in the list too.
+`RecursivePublisher` calls an `onAfterPublishRecords()` extension method after each recursive publish. `$root` is the record you called `publishRecursive()` on. `$changes` lists each record that was checked, with its type of change. Records with `CHANGE_NONE` are in the list too.
 
 ```php
 namespace App\Extension;
@@ -906,7 +890,7 @@ If you already know a specific record was archived and want to restor it, you ca
 
 ## Interacting with `ChangeSet`
 
-This section explains how you can interact with ChangeSets.
+This section explains how you can interact with ChangeSets. It needs the `silverstripe/campaign-admin` module.
 
 ### Adding and removing `DataObject` records to a change set
 
