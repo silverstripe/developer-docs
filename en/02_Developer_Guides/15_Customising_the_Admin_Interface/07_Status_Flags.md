@@ -14,8 +14,6 @@ These flags are displayed at the top of edit forms in the CMS, and in various pl
 
 In the above screenshot, "MODIFIED" and "EN_US" are status flags. The "MODIFIED" flag is provided by the `Versioned` extension, and the "EN_US" flag is provided by [`tractorcow/silverstripe-fluent`](https://github.com/tractorcow-farm/silverstripe-fluent/).
 
-Note that in the site tree only one status flag will be displayed when you're editing a record, due to the limited space available.
-
 Some status flags have additional context which can be viewed by hovering over them with your mouse cursor.
 
 ## Adding and removing status flags
@@ -112,6 +110,8 @@ By default custom status flags will have a blue background and dark grey text.
 If you want to customise how your status flags look, you can add some CSS to the CMS that targets the `badge` and `status-<flag-name>` CSS classes. For example the flag added above would have the CSS classes `badge status-scheduled`.
 
 Status flags displayed in the top of an edit form (aka in the breadcrumbs) also have the CSS class `badge--breadcrumbs`, which allows a border to be displayed around the flag in that context.
+
+Status flags in the page tree are rendered differently. Each flag is a badge with the CSS class `status-badge`, but the badge of a custom flag has no CSS class for its flag. Instead, the link of the tree node has the CSS class `tree-view__link--status-<flag-name>` for each of its flags. For example, `.tree-view__link--status-scheduled .status-badge` targets every badge of a page that has the `scheduled` flag. The page tree shows only the `text` of a flag, not the additional context in its `title`. See [customise the CMS tree](/developer_guides/customising_the_admin_interface/how_tos/customise_cms_tree/) for more about the page tree.
 
 See [include custom CSS in the CMS](/developer_guides/customising_the_admin_interface/how_tos/extend_cms_interface/#include-custom-css-in-the-cms) for more detailed instructions.
 

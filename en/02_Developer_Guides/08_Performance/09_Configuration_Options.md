@@ -24,12 +24,14 @@ SilverStripe\CMS\Controllers\CMSMain:
 
 ## `Hierarchy` node thresholds
 
-For the site tree in the `/admin/pages` section as well as in `TreeDropdownField`, the number of records that will be loaded initially relies on two configuration properties:
+The number of records that will be loaded into a tree of hierarchical records relies on two configuration properties:
 
 - [`Hierarchy.node_threshold_total`](api:SilverStripe\ORM\Hierarchy\Hierarchy->node_threshold_total): The lower bound of nodes to load. Note that all root nodes will always be loaded - this configuration used to determine whether to also load child nodes.
 - [`Hierarchy.node_threshold_leaf`](api:SilverStripe\ORM\Hierarchy\Hierarchy->node_threshold_leaf): Maxiumum number of child nodes to load. Usually if a node has more children than this limit, its children won't be loaded.
 
-If you find that loading the site tree is a bottleneck, you may find setting these values lower can help. Note that they need to be set on the relevant class, not `Hierarchy` itself. For the site tree that's [`SiteTree`](api:SilverStripe\CMS\Model\SiteTree). For `TreeDropdownField` set [TreeDropdownField.node_threshold_total](api:SilverStripe\Forms\TreeDropdownField->node_threshold_total) instead. There is no corresponding configuration to `node_threshold_leaf` for `TreeDropdownField`.
+Note that they need to be set on the relevant class, not `Hierarchy` itself. For pages that's [`SiteTree`](api:SilverStripe\CMS\Model\SiteTree). For `TreeDropdownField` set [TreeDropdownField.node_threshold_total](api:SilverStripe\Forms\TreeDropdownField->node_threshold_total) instead. `TreeDropdownField` has no `node_threshold_leaf` configuration of its own, and uses the `node_threshold_leaf` value of its source class, such as `SiteTree`.
+
+The page tree in the `/admin/pages` section loads one level of the tree at a time, so `node_threshold_total` doesn't apply to it. The top level of the page tree always lists all of its pages. A page with more children than its `node_threshold_leaf` value doesn't list its children in the tree, and shows a link to view them in the list view instead. If you find that expanding a page with many children is a bottleneck, you may find setting `node_threshold_leaf` lower can help.
 
 ## Dropdown field threshold
 
